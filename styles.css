@@ -343,7 +343,7 @@ body.is-spatial-warp .interaction-hint { color: var(--gold-bright); }
   .site-footer { gap: 7px; font-size: 5px; }
   .sky-legend { font-size: 5px; letter-spacing: .12em; }
 }
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce) and (min-width: 761px) and (hover: hover) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 
@@ -366,7 +366,7 @@ body.is-spatial-warp .interaction-hint { color: var(--gold-bright); }
   .sky-legend { margin-top: 19px; }
   .site-footer { padding-top: 12px; }
 }
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce) and (min-width: 761px) and (hover: hover) {
   .sky-glow { animation: none !important; }
   .status-light, .legend-star, .caption-flare { animation: none !important; }
 }
@@ -712,7 +712,7 @@ body.debug-mobile-preview .experience-action { padding-left: 7px; padding-right:
   .sky-legend { margin-top: 24px; }
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce) and (min-width: 761px) and (hover: hover) {
   .countdown-hero::before { transition: none; }
   .experience-toolbar,
   .experience-action,

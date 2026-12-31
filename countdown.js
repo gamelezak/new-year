@@ -76,9 +76,9 @@
   document.body.classList.toggle('debug-mode', debugEnabled);
   if (ui.palettePicker) ui.palettePicker.hidden = !debugEnabled;
   if (ui.paletteSelect) ui.paletteSelect.disabled = !debugEnabled;
-  let reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mobileMedia = window.matchMedia('(max-width: 760px)');
   const touchMobile = navigator.maxTouchPoints > 1 && Math.min(screen.width || 9999, screen.height || 9999) <= 900;
+  let reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches && !mobileMedia.matches && !touchMobile;
   const debugMobileRequested = debugEnabled && params.get('mobile') === '1';
                                                                                             
   let mobilePreviewEnabled = debugMobileRequested && window.innerWidth > 760;
@@ -3414,7 +3414,7 @@
 
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
   const onMotionPreferenceChange = (event) => {
-    reduceMotion = event.matches;
+    reduceMotion = event.matches && !mobileMedia.matches && !touchMobile;
     if (reduceMotion) {
       stopAnimation();
       meteors = [];
