@@ -9,5 +9,5 @@
     : fallbackYear;
 
   yearElement.textContent = String(year);
-  document.title = `С Новым ${year} годом!`;
+  document.title = "С Новым Годом^^";
 })();

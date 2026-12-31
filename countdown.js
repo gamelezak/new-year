@@ -558,9 +558,7 @@
   function showCountdownYear(year = targetYear, replay = false) {
     if (ui.targetYear) ui.targetYear.textContent = String(year);
     ui.dateYear.textContent = String(year);
-    document.title = replay
-      ? `Повтор новогоднего шоу ${year} | After Midnight`
-      : `До Нового года ${year} | After Midnight`;
+    document.title = "С Новым Годом^^";
   }
   showCountdownYear(targetYear);
 
