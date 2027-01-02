@@ -82,7 +82,7 @@
 
   <div class="star-tooltip" id="star-tooltip" role="tooltip" hidden>
     <div class="star-tooltip-head"><strong id="star-tooltip-name">Гость</strong><time id="star-tooltip-date"></time></div>
-    <p class="star-tooltip-description">Именная звезда</p>
+    <p class="star-tooltip-description" id="star-tooltip-description">Пусть этот год будет волшебным.</p>
     <span class="star-tooltip-tail">ЧАСТИЦА ТВОЕГО НЕБА</span>
   </div>
 
@@ -93,36 +93,38 @@
   </div>
 
   <nav class="experience-toolbar" id="experience-toolbar" aria-label="Интерактивные настройки">
-    <div class="palette-picker" id="palette-picker" aria-label="Выбор цветовой темы" hidden>
+    <div class="palette-picker" id="palette-picker" aria-label="Выбор темы оформления">
       <span class="palette-current-swatch" id="palette-current-swatch" aria-hidden="true"></span>
       <label class="visually-hidden" for="palette-select">Цветовая тема</label>
-      <select class="palette-select" id="palette-select" aria-label="Цветовая тема" title="Выбрать цветовую тему">
-        <optgroup label="Тёплые оттенки">
+      <select class="palette-select" id="palette-select" aria-label="Тема оформления" title="Выбрать тему оформления">
+        <optgroup label="Темы сайта">
+          <option value="nebula">Туманность</option>
+          <option value="aurora">Северное сияние</option>
+          <option value="sakura">Сакура</option>
+        </optgroup>
+        <optgroup label="Тёплые оттенки" data-debug-only>
           <option value="ember">Уголь и янтарь</option>
           <option value="champagne">Шампань</option>
           <option value="rose">Розовый кварц</option>
           <option value="honey">Мёд и корица</option>
-          <option value="sakura">Сакура</option>
           <option value="crimson">Рубиновая ночь</option>
           <option value="copper">Медный закат</option>
           <option value="solar">Солнечная вспышка</option>
           <option value="desert">Пустынные сумерки</option>
         </optgroup>
-        <optgroup label="Холодные и водные">
+        <optgroup label="Холодные и водные" data-debug-only>
           <option value="arctic">Арктика</option>
           <option value="ocean">Глубокий океан</option>
           <option value="midnight">Лунная ночь</option>
           <option value="monochrome">Чёрное серебро</option>
           <option value="coral">Коралловый риф</option>
         </optgroup>
-        <optgroup label="Природа и сияние">
-          <option value="aurora">Северное сияние</option>
+        <optgroup label="Природа и сияние" data-debug-only>
           <option value="emerald">Изумрудный лес</option>
           <option value="jade">Нефрит</option>
         </optgroup>
-        <optgroup label="Космические">
+        <optgroup label="Космические" data-debug-only>
           <option value="amethyst">Аметист</option>
-          <option value="nebula">Туманность</option>
           <option value="lavender">Лавандовый сумрак</option>
           <option value="ultraviolet">Ультрафиолет</option>
         </optgroup>
@@ -166,6 +168,17 @@
       <div><span>ПРОСТРАНСТВО</span><strong id="debug-warp">ПОКОЙ</strong></div>
       <div><span>РОСТ НЕБА</span><strong id="debug-sky-progress">0%</strong></div>
     </div>
+    <label class="debug-select-control" for="debug-phrase-animation-select">
+      <span>Анимация появления фразы</span>
+      <select id="debug-phrase-animation-select" class="debug-select">
+        <option value="random">Случайная анимация при каждом поздравлении</option>
+        <option value="scatter">Одновременная сборка</option>
+        <option value="center-out">Из центра</option>
+        <option value="letter-sweep">Волна слева направо</option>
+        <option value="spiral">Спираль</option>
+        <option value="constellation">Созвездие</option>
+      </select>
+    </label>
     <div class="debug-actions">
       <button type="button" data-debug-action="last-minute">Тест: вихрь · 60 секунд</button>
       <button type="button" data-debug-action="converge">Тест: стягивание · от 15 до 10 секунд</button>

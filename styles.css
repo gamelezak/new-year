@@ -281,7 +281,8 @@ body.is-celebrating:not(.is-celebration-complete) .experience-toolbar { opacity:
   background: linear-gradient(145deg, var(--ui-panel), var(--ui-panel-strong));
   box-shadow: 0 12px 42px rgba(0,0,0,.42), 0 0 26px var(--toolbar-accent-soft);
 }
-.star-tooltip-head strong, .star-tooltip-description { color: var(--ui-copy); }
+.star-tooltip-head strong { color: var(--ui-copy); }
+.star-tooltip-description { color: var(--gold-bright); }
 .star-tooltip-head time { color: var(--ui-muted); }
 .star-tooltip-tail { color: var(--gold); }
 .debug-panel {
@@ -343,7 +344,7 @@ body.is-spatial-warp .interaction-hint { color: var(--gold-bright); }
   .site-footer { gap: 7px; font-size: 5px; }
   .sky-legend { font-size: 5px; letter-spacing: .12em; }
 }
-@media (prefers-reduced-motion: reduce) and (min-width: 761px) and (hover: hover) {
+@media (prefers-reduced-motion: reduce) and (hover: hover) and (pointer: fine) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 
@@ -366,7 +367,7 @@ body.is-spatial-warp .interaction-hint { color: var(--gold-bright); }
   .sky-legend { margin-top: 19px; }
   .site-footer { padding-top: 12px; }
 }
-@media (prefers-reduced-motion: reduce) and (min-width: 761px) and (hover: hover) {
+@media (prefers-reduced-motion: reduce) and (hover: hover) and (pointer: fine) {
   .sky-glow { animation: none !important; }
   .status-light, .legend-star, .caption-flare { animation: none !important; }
 }
@@ -407,8 +408,12 @@ body.is-spatial-warp .interaction-hint { color: var(--gold-bright); }
 .debug-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 .debug-actions button { min-height: 35px; padding: 7px 8px; border: 1px solid var(--ui-line-soft); border-radius: 8px; color: var(--ui-copy); background: rgba(255,255,255,.045); font: 600 9px/1.35 var(--sans); cursor: pointer; transition: background .18s ease, border-color .18s ease; }
 .debug-actions button:hover { border-color: var(--toolbar-accent); background: var(--toolbar-accent-soft); }
+.debug-select-control { display: grid; gap: 7px; margin: 0 0 12px; color: var(--ui-muted); font-size: 9px; font-weight: 700; }
+.debug-select { width: 100%; min-height: 36px; padding: 0 10px; border: 1px solid var(--ui-line); border-radius: 8px; color: var(--ui-copy); background: var(--ui-input); font: 600 10px var(--sans); color-scheme: dark; cursor: pointer; }
+.debug-select option { color: #f3f4fa; background: #141a27; }
 .debug-panel button:focus-visible,
 .debug-panel input:focus-visible,
+.debug-panel select:focus-visible,
 .debug-toggle:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 3px; }
 .debug-panel { overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--toolbar-accent-soft) transparent; }
 .debug-actions button[data-debug-action="converge"] { color: #ffe8b5; border-color: rgba(233,201,135,.28); }
@@ -712,7 +717,7 @@ body.debug-mobile-preview .experience-action { padding-left: 7px; padding-right:
   .sky-legend { margin-top: 24px; }
 }
 
-@media (prefers-reduced-motion: reduce) and (min-width: 761px) and (hover: hover) {
+@media (prefers-reduced-motion: reduce) and (hover: hover) and (pointer: fine) {
   .countdown-hero::before { transition: none; }
   .experience-toolbar,
   .experience-action,
@@ -783,7 +788,6 @@ body.is-spatial-warp .date-pill {
 }
 
                                                                                     
-body:not(.debug-mode) .palette-picker { display: none !important; }
 body:not(.debug-mode) .experience-toolbar {
   display: flex;
   width: max-content;
@@ -829,7 +833,7 @@ body.countdown-page :where(button, select, input, a) { touch-action: manipulatio
 .star-tooltip-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .star-tooltip-head strong { min-width: 0; overflow: hidden; color: var(--ui-copy); font: 800 11px var(--sans); text-overflow: ellipsis; white-space: nowrap; }
 .star-tooltip-head time { flex: 0 0 auto; color: var(--ui-subtle); font: 500 9px var(--sans); }
-.star-tooltip-description { margin: 7px 0 4px; color: var(--ui-muted); font: 500 11px/1.45 var(--sans); }
+.star-tooltip-description { margin: 8px 0 6px; color: var(--gold-bright); font: 600 11px/1.55 var(--sans); }
 .star-tooltip-tail { color: var(--gold); font: 800 8px var(--sans); letter-spacing: .16em; }
 @keyframes star-tooltip-in { from { opacity: 0; transform: translateY(5px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
@@ -866,7 +870,8 @@ body.countdown-page :where(button, select, input, a) { touch-action: manipulatio
   background: linear-gradient(145deg, var(--ui-panel), var(--ui-panel-strong));
   box-shadow: 0 12px 42px rgba(0,0,0,.42), 0 0 26px var(--toolbar-accent-soft);
 }
-.star-tooltip-head strong, .star-tooltip-description { color: var(--ui-copy); }
+.star-tooltip-head strong { color: var(--ui-copy); }
+.star-tooltip-description { color: var(--gold-bright); }
 .star-tooltip-head time { color: var(--ui-muted); }
 .star-tooltip-tail { color: var(--gold); }
 .debug-panel {

@@ -52,11 +52,13 @@
     debugPersonalStars: byId('debug-personal-stars'),
     debugExplosion: byId('debug-explosion'),
     debugPhraseAnimation: byId('debug-phrase-animation'),
+    debugPhraseAnimationSelect: byId('debug-phrase-animation-select'),
     experienceStatus: byId('experience-status'),
     interactionHint: byId('interaction-hint'),
     starTooltip: byId('star-tooltip'),
     starTooltipName: byId('star-tooltip-name'),
     starTooltipDate: byId('star-tooltip-date'),
+    starTooltipDescription: byId('star-tooltip-description'),
     palettePicker: byId('palette-picker'),
     paletteSelect: byId('palette-select'),
     paletteCurrentSwatch: byId('palette-current-swatch')
@@ -74,10 +76,14 @@
   const visitorDisplayName = getVisitorDisplayName();
   const debugEnabled = params.get('debug') === '1' || params.has('debug');
   document.body.classList.toggle('debug-mode', debugEnabled);
-  if (ui.palettePicker) ui.palettePicker.hidden = !debugEnabled;
-  if (ui.paletteSelect) ui.paletteSelect.disabled = !debugEnabled;
+  const PUBLIC_PALETTE_IDS = new Set(['nebula', 'aurora', 'sakura']);
+  if (ui.paletteSelect && !debugEnabled) {
+    ui.paletteSelect.querySelectorAll('[data-debug-only]').forEach((group) => group.remove());
+  }
   const mobileMedia = window.matchMedia('(max-width: 760px)');
-  const touchMobile = navigator.maxTouchPoints > 1 && Math.min(screen.width || 9999, screen.height || 9999) <= 900;
+  const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
+  const mobileUserAgent = /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(navigator.userAgent);
+  const touchMobile = Boolean(navigator.userAgentData?.mobile || mobileUserAgent || coarsePointer);
   let reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches && !mobileMedia.matches && !touchMobile;
   const debugMobileRequested = debugEnabled && params.get('mobile') === '1';
                                                                                             
@@ -97,14 +103,40 @@
     'С НОВЫМ {YEAR} ГОДОМ!',
     'ПУСТЬ СБУДУТСЯ МЕЧТЫ',
     'СЧАСТЬЯ, РАДОСТИ И ТЕПЛА!',
-    'ДОБРА И ВОЛШЕБСТВА!'
+    'ДОБРА И ВОЛШЕБСТВА!', 
+    'ПУСТЬ УДАЧА СОПУТСТВУЕТ ТЕБЕ',
+    'ОБНИМАЮ АНГЕЛОЧЕК',
+    '^^'
   ];
                                                                                                 
   const CELEBRATION_EXPLOSION_TYPES = ['supernova', 'spiral', 'ring'];
                                                                                      
-  const PHRASE_ANIMATION_SEQUENCE = ['constellation', 'constellation', 'constellation', 'constellation'];
+  const PHRASE_ANIMATION_MODES = ['scatter', 'center-out', 'letter-sweep', 'spiral', 'constellation'];
   const MAX_PERSONAL_STARS = 3;
+  const PERSONAL_STAR_WISHES = [
+    'Пусть каждый день приносит повод для улыбки.',
+    'Пусть самые заветные мечты находят дорогу к звёздам.',
+    'Желаю здоровья, душевного тепла и спокойствия.',
+    'Пусть рядом всегда будут любимые и близкие люди.',
+    'Пусть новый год откроет двери к большим возможностям.',
+    'Желаю смелости начинать новое и сил идти до конца.',
+    'Пусть удача сопровождает тебя во всех начинаниях.',
+    'Пусть в доме всегда живут уют, любовь и достаток.',
+    'Желаю больше счастливых мгновений и добрых встреч.',
+    'Пусть каждое загаданное желание станет ближе.',
+    'Пусть впереди ждут яркие события и приятные сюрпризы.',
+    'Желаю вдохновения, лёгкости и веры в себя.',
+    'Пусть сердце будет спокойно, а душа — счастлива.',
+    'Пусть всё важное получается именно так, как мечталось.',
+    'Желаю путешествий, открытий и незабываемых впечатлений.',
+    'Пусть светлых дней будет намного больше, чем пасмурных.',
+    'Пусть рядом встречаются только искренние и добрые люди.',
+    'Желаю исполнить то, на что давно не хватало смелости.',
+    'Пусть в каждом месяце найдётся маленькое чудо.',
+    'Пусть этот год станет одной из самых тёплых страниц твоей истории.'
+  ];
   let starTooltipHideTimer = 0;
+  let starTooltipStickyUntil = 0;
   const PHRASE_ASSEMBLY_MS = 2600;
   const PHRASE_HOLD_MS = 3100;
   let activePhraseAssemblyMs = PHRASE_ASSEMBLY_MS;
@@ -118,8 +150,10 @@
   const SPATIAL_WARP_RELEASE_MS = 1380;
   const SPATIAL_WARP_RELEASE_IMPULSE_SCALE = 0.62;
   const DEMO_SHOW_RATE = 2;                                                 
-  const DEPTH_STAR_COUNT_DESKTOP = 280;
-  const DEPTH_STAR_COUNT_MOBILE = 156;
+  const DEPTH_STAR_COUNT_DESKTOP = 360;
+  const DEPTH_STAR_COUNT_MOBILE = 204;
+  const DESKTOP_PHRASE_GLYPH_COUNT = 1600;
+  const DESKTOP_PHRASE_PARTICLE_FLOOR = 2020;
 
   const pad = (value) => String(value).padStart(2, '0');
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -620,7 +654,8 @@
   let phraseIndex = -1;
   let phraseStartedAt = 0;
   let phraseSequenceComplete = false;
-  let phraseAnimationMode = 'scatter';
+  let selectedPhraseAnimationMode = 'random';
+  let phraseAnimationMode = selectedPhraseAnimationMode;
   let activeExplosionEffect = 'supernova';
   let activeExplosionDirection = 1;
   let targetPoints = [];
@@ -853,13 +888,13 @@
 
                                                                                           
   let activePalette = 'nebula';
-  if (debugEnabled) {
-    try {
-      const savedPalette = window.localStorage.getItem('after-midnight-palette');
-      if (savedPalette && PALETTES[savedPalette]) activePalette = savedPalette;
-      else if (savedPalette) window.localStorage.setItem('after-midnight-palette', 'nebula');
-    } catch (_) {                                                         }
-  }
+  try {
+    const savedPalette = window.localStorage.getItem('after-midnight-palette');
+    const paletteIsAvailable = savedPalette && PALETTES[savedPalette]
+      && (debugEnabled || PUBLIC_PALETTE_IDS.has(savedPalette));
+    if (paletteIsAvailable) activePalette = savedPalette;
+    else if (savedPalette) window.localStorage.setItem('after-midnight-palette', 'nebula');
+  } catch (_) { }
   const getPalette = () => PALETTES[activePalette] || PALETTES.nebula;
   function applyPaletteTheme() {
     const palette = getPalette();
@@ -877,6 +912,11 @@
     if (replayAvailableYear === new Date().getFullYear() && CELEBRATION_EXPLOSION_TYPES.includes(savedEffect)) selectedExplosionEffect = savedEffect;
   } catch (_) {                                                               }
   activeExplosionEffect = selectedExplosionEffect;
+  try {
+    const savedPhraseAnimation = window.localStorage.getItem('after-midnight-phrase-animation-v2');
+    if (['random', ...PHRASE_ANIMATION_MODES].includes(savedPhraseAnimation)) selectedPhraseAnimationMode = savedPhraseAnimation;
+  } catch (_) {}
+  phraseAnimationMode = selectedPhraseAnimationMode;
 
   function nowTime() {
     if (debugClockBase === null) return Date.now();
@@ -923,7 +963,15 @@
     if (celebrationStarted) {
       const readableFloor = mobileMode ? 460 : 600;
       const qualityRatio = clamp(qualityScale / baseQuality, 0.72, 1);
-      return Math.min(baseLimit, Math.max(regularLimit, Math.round(readableFloor * qualityRatio)));
+      const celebrationLimit = Math.max(regularLimit, Math.round(readableFloor * qualityRatio));
+      if (!mobileMode && phraseAnimationMode !== 'constellation') return Math.min(3000, Math.max(celebrationLimit, DESKTOP_PHRASE_PARTICLE_FLOOR));
+      if (mobileMode && celebrationPhase === 'gather' && phraseIndex >= 0 && phraseAnimationMode !== 'constellation') {
+        // During regular text animations, give mobile devices a larger pool of particles.
+        // The constellation path intentionally keeps its previous particle limit unchanged.
+        const mobilePhraseParticleFloor = lowEndDevice ? 680 : 900;
+        return Math.min(1200, Math.max(regularLimit, celebrationLimit, Math.round(mobilePhraseParticleFloor * qualityRatio)));
+      }
+      return Math.min(baseLimit, celebrationLimit);
     }
     return regularLimit;
   }
@@ -1416,7 +1464,7 @@
     const lastDaysBoost = remaining < 14 * 86400000
       ? 0.12 * Math.pow(1 - remaining / (14 * 86400000), 2.2)
       : 0;
-    const minCount = Math.round((mobileMode ? 38 : 65) * getAreaFactor() * qualityScale);
+    const minCount = Math.round((mobileMode ? 58 : 100) * getAreaFactor() * qualityScale);
     const maxCount = getParticleLimit();
     return Math.round(minCount + (maxCount - minCount) * clamp(gradualGrowth + lastDaysBoost, 0, 1));
   }
@@ -1424,6 +1472,13 @@
   function getPersonalStarCount() {
     const localCount = particles.reduce((count, particle) => count + (particle.isPersonalStar ? 1 : 0), 0);
     return Math.min(MAX_PERSONAL_STARS, localCount);
+  }
+
+  function getRandomPersonalWish() {
+    const usedWishes = new Set(particles.filter((particle) => particle.isPersonalStar).map((particle) => particle.wish).filter(Boolean));
+    const availableWishes = PERSONAL_STAR_WISHES.filter((wish) => !usedWishes.has(wish));
+    const wishes = availableWishes.length ? availableWishes : PERSONAL_STAR_WISHES;
+    return wishes[Math.floor(Math.random() * wishes.length)];
   }
 
   function updatePersonalStarCounter() {
@@ -1723,6 +1778,7 @@
     ',': [[[2,5],[1,6.5]]],
     '.': [[[2,6]]],
     '?': [[[0,1],[1,0],[3,0],[4,1],[4,2],[2,3],[2,4.5]], [[2,6]]],
+    '^': [[[0,4],[1,2.5],[2,1],[3,2.5],[4,4]]],
     '-': [[[0.5,3],[3.5,3]]]
   };
 
@@ -1858,7 +1914,7 @@
       mobile ? 180 : 420,
       Math.max(mobile ? 24 : 64, Math.round(particleTotal * (mobile ? 0.17 : 0.19)))
     );
-    const maxGlyphBudget = mobile ? 760 : 1580;
+    const maxGlyphBudget = mobile ? (lowEndDevice ? 560 : 740) : DESKTOP_PHRASE_GLYPH_COUNT;
     const glyphBudget = Math.max(1, Math.min(maxGlyphBudget, particleTotal - ambientReserve));
 
     const samplePhraseMask = (sampleStep) => {
@@ -1880,12 +1936,31 @@
 
                                                                              
                                                                                
-    let phraseStep = mobile ? 5.0 : 6.3;
-    const maxPhraseStep = mobile ? 8.1 : 10.0;
-    let points = samplePhraseMask(phraseStep);
-    while (points.length > glyphBudget && phraseStep < maxPhraseStep) {
-      phraseStep += 0.25;
+    let points;
+    if (mobile) {
+      // A tighter sampling grid creates more visible stars in ordinary mobile text modes.
+      // Constellation uses its own vector-node path above and is not affected by this change.
+      let phraseStep = lowEndDevice ? 4.4 : 3.8;
       points = samplePhraseMask(phraseStep);
+      while (points.length > glyphBudget && phraseStep < 8.1) {
+        phraseStep += 0.25;
+        points = samplePhraseMask(phraseStep);
+      }
+    } else {
+      let lowerStep = 1.8;
+      let upperStep = 10.0;
+      let bestPoints = samplePhraseMask(lowerStep);
+      for (let iteration = 0; iteration < 9; iteration += 1) {
+        const phraseStep = (lowerStep + upperStep) / 2;
+        const sampledPoints = samplePhraseMask(phraseStep);
+        if (sampledPoints.length >= glyphBudget) {
+          if (sampledPoints.length < bestPoints.length) bestPoints = sampledPoints;
+          lowerStep = phraseStep;
+        } else {
+          upperStep = phraseStep;
+        }
+      }
+      points = bestPoints;
     }
 
                                                                                      
@@ -1982,10 +2057,18 @@
     updateDebugPanel(true);
   }
 
+  function getRandomPhraseAnimationMode(previousMode = '') {
+    const availableModes = PHRASE_ANIMATION_MODES.filter((mode) => mode !== previousMode);
+    const modes = availableModes.length ? availableModes : PHRASE_ANIMATION_MODES;
+    return modes[Math.floor(Math.random() * modes.length)];
+  }
+
   function setCelebrationPhrase(index, timestamp = performance.now()) {
     if (!CELEBRATION_PHRASES.length) return;
     phraseIndex = clamp(index, 0, CELEBRATION_PHRASES.length - 1);
-    phraseAnimationMode = PHRASE_ANIMATION_SEQUENCE[phraseIndex % PHRASE_ANIMATION_SEQUENCE.length] || 'scatter';
+    phraseAnimationMode = selectedPhraseAnimationMode === 'random'
+      ? getRandomPhraseAnimationMode(phraseAnimationMode)
+      : selectedPhraseAnimationMode;
     activePhraseAssemblyMs = PHRASE_ASSEMBLY_MS;
     phraseStartedAt = timestamp;
     phraseSequenceComplete = false;
@@ -2726,7 +2809,7 @@
   }
 
   function setPalette(name, persist = true) {
-    if (!debugEnabled || !PALETTES[name] || name === activePalette) return;
+    if (!PALETTES[name] || (!debugEnabled && !PUBLIC_PALETTE_IDS.has(name)) || name === activePalette) return;
     activePalette = name;
     document.body.dataset.palette = name;
     applyPaletteTheme();
@@ -2740,7 +2823,7 @@
     depthStars.forEach((star, index) => { star.tint = depthColors[index % depthColors.length]; });
     clearMotionTrails();
     if (persist) {
-      try { window.localStorage.setItem('after-midnight-palette', name); } catch (_) {                                }
+      try { window.localStorage.setItem('after-midnight-palette', name); } catch (_) { }
     }
     if (ui.paletteSelect) ui.paletteSelect.value = name;
     renderFrame(performance.now(), 1);
@@ -2824,13 +2907,15 @@
       createdAt: closest.createdAt || Date.now(),
       x: closest.x,
       y: closest.y,
-      local: true
+      local: true,
+      wish: closest.wish || ''
     };
   }
 
   function hideStarTooltip() {
     if (starTooltipHideTimer) window.clearTimeout(starTooltipHideTimer);
     starTooltipHideTimer = 0;
+    starTooltipStickyUntil = 0;
     if (ui.starTooltip) ui.starTooltip.hidden = true;
   }
 
@@ -2842,6 +2927,7 @@
       const date = Number(star.createdAt || 0);
       ui.starTooltipDate.textContent = date ? new Date(date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) : '';
     }
+    if (ui.starTooltipDescription) ui.starTooltipDescription.textContent = star.wish || 'Именная звезда';
     ui.starTooltip.hidden = false;
     const tipRect = ui.starTooltip.getBoundingClientRect();
     const margin = 12;
@@ -2850,7 +2936,12 @@
     if (top < margin) top = Math.min(window.innerHeight - tipRect.height - margin, y + 20);
     ui.starTooltip.style.left = `${left}px`;
     ui.starTooltip.style.top = `${Math.max(margin, top)}px`;
-    if (sticky) starTooltipHideTimer = window.setTimeout(hideStarTooltip, 2600);
+    if (sticky) {
+      starTooltipStickyUntil = Date.now() + 4200;
+      starTooltipHideTimer = window.setTimeout(hideStarTooltip, 4200);
+    } else {
+      starTooltipStickyUntil = 0;
+    }
   }
 
   function addPersonalStar(x, y) {
@@ -2873,12 +2964,39 @@
     star.twinkleSpeed = random(0.85, 1.25);
     star.author = visitorDisplayName;
     star.createdAt = Date.now();
+    star.wish = getRandomPersonalWish();
     star.hue = 195;
     particles.push(star);
     updatePersonalStarCounter();
     maintainDensity(true);
     if (ui.experienceStatus) ui.experienceStatus.textContent = `Именная звезда ${visitorDisplayName} зажжена · ${getPersonalStarCount()} из ${MAX_PERSONAL_STARS}`;
+    const canvasRect = canvas.getBoundingClientRect();
+    showStarTooltip({ name: star.author, createdAt: star.createdAt, wish: star.wish }, canvasRect.left + x, canvasRect.top + y, true);
     return true;
+  }
+
+  function setSelectedPhraseAnimation(mode, persist = true) {
+    if (!['random', ...PHRASE_ANIMATION_MODES].includes(mode)) return;
+    selectedPhraseAnimationMode = mode;
+    if (ui.debugPhraseAnimationSelect) ui.debugPhraseAnimationSelect.value = mode;
+    if (persist) {
+      try { window.localStorage.setItem('after-midnight-phrase-animation-v2', mode); } catch (_) {}
+    }
+    if (celebrationStarted && celebrationPhase === 'gather' && phraseIndex >= 0) {
+      setCelebrationPhrase(phraseIndex, performance.now());
+      renderFrame(performance.now(), 1);
+    } else {
+      const labels = {
+        random: 'Случайная анимация',
+        scatter: 'Одновременная сборка',
+        'center-out': 'Из центра',
+        'letter-sweep': 'Волна слева направо',
+        spiral: 'Спираль',
+        constellation: 'Созвездие'
+      };
+      if (ui.experienceStatus) ui.experienceStatus.textContent = `Выбрана анимация фразы: ${labels[mode]}`;
+      updateDebugPanel(true);
+    }
   }
 
   function setSelectedExplosionEffect(effect, persist = true) {
@@ -3076,7 +3194,8 @@
     if (ui.debugPhrase) ui.debugPhrase.textContent = phraseIndex < 0 ? '...' : `${phraseIndex + 1}/${CELEBRATION_PHRASES.length}`;
     if (ui.debugPersonalStars) ui.debugPersonalStars.textContent = `${getPersonalStarCount()} / ${MAX_PERSONAL_STARS}`;
     if (ui.debugExplosion) ui.debugExplosion.textContent = (celebrationStarted ? activeExplosionEffect : selectedExplosionEffect).toUpperCase();
-    if (ui.debugPhraseAnimation) ui.debugPhraseAnimation.textContent = phraseIndex < 0 ? '...' : phraseAnimationMode.toUpperCase();
+    if (ui.debugPhraseAnimation) ui.debugPhraseAnimation.textContent = (celebrationStarted && phraseIndex >= 0 ? phraseAnimationMode : selectedPhraseAnimationMode).toUpperCase();
+    if (ui.debugPhraseAnimationSelect && ui.debugPhraseAnimationSelect.value !== selectedPhraseAnimationMode) ui.debugPhraseAnimationSelect.value = selectedPhraseAnimationMode;
     const activeParticleSetting = getActiveParticleLimitSetting();
     if (ui.debugDensityValue) ui.debugDensityValue.textContent = String(activeParticleSetting);
     if (ui.debugDensityLabel) ui.debugDensityLabel.textContent = mobileMode ? 'Лимит звёзд · мобильный' : 'Максимум звёзд · компьютер';
@@ -3229,6 +3348,12 @@
     ui.debugToggle.addEventListener('click', () => showDebugPanel(true));
     const close = byId('debug-close');
     if (close) close.addEventListener('click', () => showDebugPanel(false));
+    if (ui.debugPhraseAnimationSelect) {
+      ui.debugPhraseAnimationSelect.value = selectedPhraseAnimationMode;
+      ui.debugPhraseAnimationSelect.addEventListener('change', () => {
+        setSelectedPhraseAnimation(ui.debugPhraseAnimationSelect.value);
+      });
+    }
     if (ui.debugDensity) {
       ui.debugDensity.addEventListener('input', () => {
         setActiveParticleLimitSetting(Number(ui.debugDensity.value));
@@ -3378,7 +3503,7 @@
   }, { passive: true });
 
   window.addEventListener('pointerleave', () => {
-    hideStarTooltip();
+    if (Date.now() >= starTooltipStickyUntil) hideStarTooltip();
     targetParallaxX = 0;
     targetParallaxY = 0;
     pointerActiveUntil = 0;
@@ -3410,6 +3535,16 @@
       renderFrame(performance.now(), 1);
       startAnimation();
     }
+  });
+  window.addEventListener('pageshow', () => {
+    if (document.hidden || userPaused || reduceMotion) return;
+    resetFrameStats();
+    renderCountdown();
+    renderFrame(performance.now(), 1);
+    startAnimation();
+  });
+  window.addEventListener('focus', () => {
+    if (!document.hidden && !userPaused && !reduceMotion) startAnimation();
   });
 
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
